@@ -1,6 +1,6 @@
 // Browser demo: the app's own engine on the sample season, with what-if sliders. No build step.
 import { buildSampleSeason } from '../src/sample/season.js';
-import { analyzeSeason, draftRevisedDateRequest, freightIfFlown } from '../src/engine/index.js';
+import { analyzeSeason, draftRevisedDateRequest, freightIfFlown, buyerRecord, ifBuyerAnswers } from '../src/engine/index.js';
 import { factoryToday } from '../src/jira/time.js';
 
 const $ = (id) => document.getElementById(id);
@@ -71,12 +71,28 @@ function drawDetail(r, order) {
   for (const s of r.strip) strip.append(block(s.days, COLORS[s.party][s.over ? 1 : 0], `${s.name}: ${days(s.days)} ${s.party}${s.over ? ', past the agreed time' : ''}`));
   box.append(split, strip, el('p', { className: 'mute' }, 'The steps that set the ship date, in order. Blue is the factory, orange is the buyer, dark is past the agreed time.'));
   for (const al of r.alerts.filter((x) => x.severity === 'act-now')) box.append(el('p', { className: 'alert' }, al.message));
+  const waiting = ifBuyerAnswers(order, r);
+  if (waiting) {
+    const rows = waiting.options.map((o) => el('tr', {}, el('td', {}, o.waitDays ? `in ${days(o.waitDays)}` : 'today'), el('td', {}, fmt(o.forecastExFactory)), el('td', {}, days(o.slipDays))));
+    box.append(el('table', {}, el('caption', {}, `${waiting.step}: what waiting does`),
+      el('tr', {}, el('th', {}, 'If the buyer answers'), el('th', {}, 'It ships'), el('th', {}, 'Late by')), ...rows));
+  }
   const fly = freightIfFlown(r, order);
   if (fly) {
     const parts = [[fly.buyerUsd, "the buyer's days"], [fly.factoryUsd, "the factory's days"], [fly.sharedUsd, 'shared days']]
       .filter(([v]) => v > 0).map(([v, label]) => `${usd(v)} on ${label}`).join(', ');
     box.append(el('p', {}, `If it has to fly: about ${usd(fly.totalUsd)} (${parts}).`));
   }
+}
+
+function drawBuyers(season, results) {
+  const rows = buyerRecord(results, results.map((r, i) => freightIfFlown(r, season.orders[i])));
+  $('buyers').replaceChildren(
+    el('tr', {}, ...['Buyer', 'Approvals on time', 'Slowest approval', "Late days that were the buyer's", 'That were the factory\'s'].map((h) => el('th', {}, h))),
+    ...rows.map((b) => el('tr', {}, el('td', {}, b.buyer), el('td', {}, `${b.onTime} of ${b.approvals}`),
+      el('td', {}, b.slowest ? `${b.slowest.order} ${b.slowest.step}: ${b.slowest.days} days against ${b.slowest.agreed}` : '-'),
+      el('td', {}, String(b.lateDays)), el('td', {}, String(b.factoryDays)))),
+  );
 }
 
 function drawSteps(r, order) {
@@ -100,6 +116,7 @@ function draw(steps) {
   const { season, results } = run();
   const i = results.findIndex((r) => r.key === selected);
   drawOrders(results);
+  drawBuyers(season, results);
   drawDetail(results[i], season.orders[i]);
   $('now').replaceChildren(...splitLine('', results[i]).childNodes);
   if (steps) drawSteps(results[i], season.orders[i]);

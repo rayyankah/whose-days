@@ -39,6 +39,8 @@ modules:
         approval times; factoryDays = the same for the factory; sharedDays = late days
         that disappear only if both had, or if either alone had. buyerDays + factoryDays
         + sharedDays = days late. movedBy is context only: never claim it as late days.
+        - "How is <buyer> doing?", "who approves late?" -> call buyer-record.
+        ifTheBuyerAnswers shows the ship date if the open approval comes today, in 3 days or in 7.
         Be fair: if the days are the factory's, say so plainly. Quote the dated
         record (who had the order, from when to when). Never present the analysis as a
         legal finding; it is a record to agree a new date early. Keep a polite, neutral
@@ -52,11 +54,12 @@ modules:
       conversationStarters:
         - Which orders need a revised ex-factory date today?
         - Why is PO-4521 late, and whose days were they?
-        - Draft the revised date request for PO-4533
+        - Which buyer has been slowest to approve this season?
       actions:
         - list-orders
         - explain-order
         - draft-revised-date-request
+        - buyer-record
 
   action:
     - key: list-orders
@@ -91,8 +94,15 @@ modules:
           type: string
           required: true
           description: The purchase order key, for example PO-4533.
+    - key: buyer-record
+      name: Buyer record
+      function: buyerRecords
+      actionVerb: GET
+      description: For each buyer this season, how many approvals came within the
+        agreed time, how far the late ones ran over, and how many late days and
+        how much estimated air freight fall on that buyer.
 
-  # MCP (Preview): the same three actions as tools for other agents and MCP clients.
+  # MCP (Preview): the same four actions as tools for other agents and MCP clients.
   # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
   rovo:mcp:
     - key: whose-days-mcp
@@ -101,6 +111,7 @@ modules:
         - list-orders
         - explain-order
         - draft-revised-date-request
+        - buyer-record
 
   # Teamwork Graph: one delay record per Jira order, linked to the order's work item.
   graph:connector:
@@ -131,6 +142,8 @@ modules:
       handler: index.explainOrder
     - key: draftRequest
       handler: index.draftRequest
+    - key: buyerRecords
+      handler: index.buyerRecords
     - key: dailyCheck
       handler: index.dailyCheck
     - key: graphConnectionChange

@@ -18,32 +18,36 @@ Choose your site and approve. The app installs into Jira.
 
 ## 3. The main story (2 minutes)
 
-1. **PO-4533: ask the buyer today.** Click **Open the order and draft the request**. The buyer has had the PP sample 9 days against 5 agreed, and the ship date is moving. Orange is the buyer's time, blue the factory's, darker is beyond the agreed time.
+1. **PO-4533: ask the buyer today.** Click **Open the order and draft the request**. The buyer has had the PP sample 9 days against 5 agreed, and the ship date is moving. Orange is the buyer's time, blue the factory's, darker is beyond the agreed time. The table below shows the ship date if the buyer answers today, in 3 days or in 7.
 2. Click **Draft revised date request**. The email is built only from recorded dates, and you can edit it. Nothing is sent.
 3. Go back to **All orders** and open **PO-4521**: 9 days late, 7 the buyer's and 2 the factory's, and what flying it would cost, split the same way.
 4. Open **PO-4547** and click **Draft revised date request**. The days are the factory's own, so the app drafts nothing to the buyer.
+5. Back on **All orders**, scroll to **Buyers this season**: who approves on time, who doesn't, and what it could cost.
 
 ## 4. Make it run on real work items (1 minute)
 
 1. Near the bottom of the page click **Load sample season into this project**. It creates 6 orders and 78 steps as Jira work items in about a minute.
 2. Open the order **PO-4533** in Jira, then its subtask **PP sample approval**, and set it to **Done**.
 3. Go back to the **Whose Days** tab and reload. The alert is gone and the forecast has stopped slipping.
-4. To see the same view on a work item, open an order or a step and choose **Whose Days** from its apps menu.
+4. Say a buyer agrees to a new date. Open **PO-4521** on the page, find **Buyer agreed to a new date?**, check the date and name and click **Save new date**. The work item gets the new due date and a comment, the order goes back on track, and the 7 and 2 stay on the record.
+5. To see the same view on a work item, open an order or a step and choose **Whose Days** from its apps menu.
 
-## 5. Add your own order (1 minute)
+## 5. Add your own orders (1 minute)
 
 1. At the top of the page click **Add your own order**.
 2. Fill in the order number, buyer, style and pieces. The dates and the agreed days for each step are filled in already, and you can change them.
 3. Click **Add order**. Whose Days creates the order and its 13 steps as Jira work items.
 4. From then on, set a step to **Done** in Jira when it is finished. An approval counts against the buyer from the day the step before it is done.
+5. Have a whole season in Excel? Click **Paste orders from Excel**, paste the rows and click **Check rows**. Rows with a problem say what is wrong, and only the good ones are added.
 
 ## 6. Rovo agent (needs Rovo on the site)
 
-Open **Ask Rovo**, choose the agent **Whose Days**, and try its three starters:
+Open **Ask Rovo**, choose the agent **Whose Days**, and try its starters:
 
 - Which orders need a revised ex-factory date today?
 - Why is PO-4521 late, and whose days were they?
 - Draft the revised date request for PO-4533
+- Which buyer has been slowest to approve this season?
 
 The agent calls the same code as the page, so the numbers match.
 
@@ -55,7 +59,7 @@ The agent calls the same code as the page, so the numbers match.
 
 ## 8. MCP tools (optional, site admin)
 
-1. In `admin.atlassian.com` go to **Apps > Sites > your site > Connected apps > Whose Days > Tools** and turn on the three tools.
+1. In `admin.atlassian.com` go to **Apps > Sites > your site > Connected apps > Whose Days > Tools** and turn on the four tools.
 2. Connect a client, for example Claude Code:
    `claude mcp add --transport http whose-days https://mcp.atlassian.com/forge/7855924c-7b43-4031-a9d7-2c240e1c2d9e`
 3. Run `/mcp`, sign in, and ask why PO-4521 is late.

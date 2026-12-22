@@ -14,7 +14,11 @@ import { newActNowAlerts, alertCommentAdf } from './notify.js';
 import { publishDelayRecords, graphConnection } from './graph/connector.js';
 
 export { onConnectionChange } from './graph/connector.js';
-import { analyzeSeason, analyzeOrder, draftRevisedDateRequest, freightIfFlown, sumFreight } from './engine/index.js';
+import {
+  analyzeSeason, analyzeOrder, draftRevisedDateRequest, freightIfFlown, sumFreight,
+  buyerRecord, ifBuyerAnswers, buildRevision,
+} from './engine/index.js';
+import { saveRevision } from './jira/revise.js';
 
 async function seasonAnalysis(opts) {
   const season = await loadSeason(opts);
@@ -30,6 +34,11 @@ function findOrder(season, orderKey) {
   }
   return o;
 }
+
+/** What the pages show for one order. */
+const orderView = (r, order, freight) => ({
+  ...r, freight, story: order.story, contact: order.contact, issueKey: order.issueKey, ifBuyerAnswers: ifBuyerAnswers(order, r),
+});
 
 // ---------- Resolver for the Jira project page ----------
 const resolver = new Resolver();
@@ -68,7 +77,8 @@ resolver.define('getSeason', async ({ context }) => {
     sample: season.orders.some((o) => o.sample),
     allSample: season.orders.every((o) => o.sample),
     totals: analysis.totals,
-    orders: analysis.orders.map((r, i) => ({ ...r, freight: freight[i], story: season.orders[i].story, contact: season.orders[i].contact })),
+    buyers: buyerRecord(analysis.orders, freight),
+    orders: analysis.orders.map((r, i) => orderView(r, season.orders[i], freight[i])),
   };
 });
 
@@ -90,7 +100,18 @@ resolver.define('getOrderForIssue', async ({ context }) => {
   const asOf = factoryToday();
   const r = analyzeOrder(order, asOf);
   const freight = freightIfFlown(r, order, await loadSettings());
-  return { order: { ...r, freight, story: order.story, contact: order.contact } };
+  return { order: orderView(r, order, freight) };
+});
+
+// The buyer agreed to a new ex-factory date: record it on the order's work item.
+resolver.define('agreeDate', async ({ payload, context }) => {
+  const panelIssue = context && context.extension && context.extension.issue ? context.extension.issue.key : '';
+  const order = (panelIssue && (await readOrderForIssue(panelIssue))) || findOrder(await loadSeason(), payload.orderKey);
+  if (!order.issueKey) return { ok: false, error: 'This is the built-in sample. Load the sample season into this project first, then the date can be saved in Jira.' };
+  await requireProjectPermission(order.issueKey.split('-')[0], 'EDIT_ISSUES');
+  const { revision, error } = buildRevision(analyzeOrder(order, factoryToday()), payload);
+  if (error) return { ok: false, error };
+  return { ok: true, message: await saveRevision(order.issueKey, order.key, revision) };
 });
 
 // Teamwork Graph: is the connector connected, and publish the delay records now.
@@ -193,6 +214,8 @@ export async function explainOrder(payload) {
     attribution: r.attribution,
     ifItHasToFly: freightIfFlown(r, order, await loadSettings()),
     freightNote: 'Estimate: pieces x weight per piece x air rate per kg, split by late days. Not a quote or a claim.',
+    ...(r.revisions ? { agreedNewDates: r.revisions.map(({ settled, ...x }) => x), originalExFactory: r.originalExFactory } : {}),
+    ifTheBuyerAnswers: ifBuyerAnswers(order, r),
     ifBuyerOnTime: r.butFor.buyerOnTime,
     ifFactoryOnTime: r.butFor.factoryOnTime,
     criticalPath: r.criticalPath,
@@ -214,6 +237,21 @@ export async function explainOrder(payload) {
       'Shared days disappear only if both had (concurrentDays) or if either alone had (overlapDays). ' +
       "buyerDays + factoryDays + sharedDays = days late. movedBy is how far each side's over-runs moved " +
       'the schedule before any recovery (context only; never claim it as late days).',
+  };
+}
+
+/** Each buyer's record this season: approvals on time, days over, late days, freight. */
+export async function buyerRecords() {
+  const { season, analysis } = await seasonAnalysis();
+  const settings = await loadSettings();
+  const freight = analysis.orders.map((r, i) => freightIfFlown(r, season.orders[i], settings));
+  return {
+    ...sampleLabel(season.orders),
+    asOf: analysis.asOf,
+    buyers: buyerRecord(analysis.orders, freight),
+    fields:
+      "approvals = answers the buyer has given, or owes past the agreed time; onTime = within the agreed days; averageOver = average days over, late ones only; lateDays = days of ship-date delay that were the buyer's; " +
+      "factoryDays = late days on the same orders that were the factory's; freightUsd = estimated air freight on the buyer's late days, not an amount owed.",
   };
 }
 

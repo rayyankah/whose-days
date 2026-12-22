@@ -6,7 +6,7 @@ Whose Days is a Forge app for Jira. It runs entirely on Atlassian's infrastructu
 
 ## What it reads
 
-In the Jira project you choose, it reads work items labelled `whose-days-order` and `whose-days-step`: their summary, parent, links, status history, and the order details stored on them (order number, buyer company, contact name if you enter one, style, quantity, dates). If an approval step is linked to a Jira Service Management request, it also reads that request's participants and public comments to work out when the buyer replied. This is processed in memory and not stored.
+In the Jira project you choose, it reads work items labelled `whose-days-order` and `whose-days-step`: their summary, parent, links, status history, and the order details stored on them (order number, buyer company, contact name if you enter one, style, quantity, dates, and any new date you save with the name of the person who agreed it). If an approval step is linked to a Jira Service Management request, it also reads that request's participants and public comments to work out when the buyer replied. This is processed in memory and not stored.
 
 Before it shows a project's orders to someone, on the page or through Rovo, it checks that this person may see that project in Jira.
 
@@ -25,7 +25,8 @@ The app writes short technical logs (counts, dates, alert ids, work item keys an
 ## What it writes
 
 - When you press "Load sample season", fictional orders and steps as work items in that project.
-- When you add your own order, that order and its steps as work items in that project. If Jira refuses the steps, the app removes the order it has just created.
+- When you add your own orders, by form or pasted from Excel, those orders and their steps as work items in that project. If Jira refuses the steps, the app removes the order it has just created.
+- When you save an agreed new date: the date, the name you typed and the days settled so far on the order's work item, its new due date, and a comment.
 - Once a day, a comment on an order's work item when a new act-now alert appears.
 - If an admin connects the Teamwork Graph connector, one delay record per order, visible to people on your Atlassian site. Disconnecting it deletes those records.
 

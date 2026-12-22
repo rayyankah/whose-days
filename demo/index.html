@@ -34,6 +34,9 @@
   input[type=range] { width:100%; accent-color:var(--ink); }
   .step.buyer input { accent-color:var(--orange); } .step.factory input { accent-color:var(--blue); }
   .step output { font-variant-numeric:tabular-nums; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; margin:12px 0; font-size:15px; min-width:min(100%,420px); } caption { text-align:left; font-weight:650; padding-bottom:4px; }
+  th, td { text-align:left; padding:7px 18px 7px 0; border-top:1px solid var(--line); font-variant-numeric:tabular-nums; } th { font-weight:600; color:var(--mute); font-size:14px; border-top:0; }
   pre { white-space:pre-wrap; font:14px/1.55 "Segoe UI", system-ui, sans-serif; margin:0; overflow-wrap:anywhere; }
   .panel .mute { max-width:none; }
   .now { position:sticky; top:0; background:var(--card); padding:8px 0; margin:0; font-weight:650; font-size:18px; z-index:1; }
@@ -55,6 +58,10 @@
     <section class="panel"><h3>What if a step had taken more days, or fewer?</h3><p class="now" id="now" aria-live="polite"></p><div id="steps"></div><p style="margin:14px 0 0"><button class="reset" id="reset">Put this order back</button></p></section>
     <section class="panel"><h3>The request it drafts</h3><pre id="draft"></pre></section>
   </div>
+  <section class="panel">
+    <h2>Buyers this season</h2>
+    <div class="scroll"><table id="buyers"></table></div>
+  </section>
 </main>
 <footer>
   <p>All orders, buyers and the factory are fictional. The freight figure is an estimate from pieces, weight and US$9 per kg. The result is a record to talk from, not a legal finding.</p>

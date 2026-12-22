@@ -5,7 +5,7 @@
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "node --test test/engine.test.js test/sample.test.js test/jira.test.js test/sampleIssues.test.js test/notify.test.js test/jsm.test.js test/graph.test.js test/freight.test.js test/newOrder.test.js",
+    "test": "node --test test/engine.test.js test/sample.test.js test/jira.test.js test/sampleIssues.test.js test/notify.test.js test/jsm.test.js test/graph.test.js test/freight.test.js test/newOrder.test.js test/season.test.js",
     "demo": "node scripts/demo.js",
     "check": "node scripts/check-forge.cjs",
     "lint": "forge lint"

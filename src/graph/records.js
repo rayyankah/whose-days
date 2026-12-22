@@ -22,6 +22,7 @@ export function recordText(r) {
     lines.push(`${m.name}: ${m.status}${over ? `, over by ${[m.excess.buyer ? `buyer ${m.excess.buyer}` : '', m.excess.factory ? `factory ${m.excess.factory}` : ''].filter(Boolean).join(' and ')}` : ''}` +
       `${m.critical ? ', drives the ship date' : ''}. Record: ${record || 'not started'}.`);
   }
+  for (const x of r.revisions || []) lines.push(`New ex-factory date ${x.to} (was ${x.from}) agreed by ${x.agreedBy} on ${x.on}; ${x.buyerDays} buyer's, ${x.factoryDays} factory's and ${x.sharedDays} shared days settled.`);
   for (const al of r.alerts.filter((x) => x.severity === 'act-now')) lines.push(`Act now: ${al.message}`);
   lines.push('Whose Days record for agreeing a new date early; not a legal finding.');
   return lines.join('\n');

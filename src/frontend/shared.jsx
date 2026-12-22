@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import {
   Box, Inline, Stack, Heading, Text, Strong, Lozenge, Button, DynamicTable,
-  SectionMessage, Spinner, Tooltip, TextArea, xcss,
+  SectionMessage, Spinner, Tooltip, TextArea, Textfield, DatePicker, Label, xcss,
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 
@@ -102,10 +102,69 @@ export function Strip({ strip }) {
   );
 }
 
+/** The open approval: ship date and split if the answer comes today, in 3 days or in 7. */
+function CostOfWaiting({ waiting }) {
+  const head = { cells: [{ key: 'when', content: `If the buyer answers` }, { key: 'ship', content: 'It ships' }, { key: 'late', content: 'Days late' }, { key: 'split', content: 'Whose days' }] };
+  const rows = waiting.options.map((o) => ({
+    key: String(o.waitDays),
+    cells: [
+      { key: 'when', content: o.waitDays === 0 ? 'today' : `in ${days(o.waitDays)}` },
+      { key: 'ship', content: fmt(o.forecastExFactory) },
+      { key: 'late', content: String(o.slipDays) },
+      { key: 'split', content: <SplitBar buyer={o.buyerDays} factory={o.factoryDays} shared={o.sharedDays} /> },
+    ],
+  }));
+  return <DynamicTable caption={`${waiting.step}: what waiting does to the ship date`} head={head} rows={rows} />;
+}
+
+/** The buyer said yes to a new date. Saved on the work item; the order is measured against it from then on. */
+function AgreedDate({ order, onSaved }) {
+  const [date, setDate] = useState(order.forecastExFactory);
+  const [agreedBy, setAgreedBy] = useState(order.contact || '');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
+  const save = async () => {
+    setSaving(true);
+    setError(null);
+    try {
+      const result = /** @type {{ ok: boolean, message?: string, error?: string }} */ (await invoke('agreeDate', { orderKey: order.key, date, agreedBy }));
+      if (result.ok) {
+        onSaved(result.message);
+        return;
+      }
+      setError(result.error);
+    } catch (e) {
+      setError(String(e && e.message ? e.message : e));
+    }
+    setSaving(false);
+  };
+  return (
+    <Box xcss={xcss({ padding: 'space.200', backgroundColor: 'color.background.accent.green.subtlest', borderRadius: 'radius.medium' })}>
+      <Stack space="space.100">
+        <Heading size="small">Buyer agreed to a new date?</Heading>
+        <Text>Save it here. The order gets the new due date and a dated comment, and the days so far are settled on the record.</Text>
+        <Inline space="space.200" alignBlock="end" shouldWrap>
+          <Box xcss={xcss({ width: '180px' })}>
+            <Label labelFor="agreed-date">New ex-factory date</Label>
+            <DatePicker id="agreed-date" name="agreed-date" defaultValue={date} onChange={(v) => setDate(v)} />
+          </Box>
+          <Box xcss={xcss({ width: '220px' })}>
+            <Label labelFor="agreed-by">Agreed by</Label>
+            <Textfield id="agreed-by" defaultValue={agreedBy} onChange={(e) => setAgreedBy(e.target.value)} />
+          </Box>
+          <Button onClick={save} isDisabled={saving}>Save new date</Button>
+          {saving ? <Spinner label="Saving the new date" /> : null}
+        </Inline>
+        {error ? <SectionMessage appearance="error" title="Not saved"><Text>{error}</Text></SectionMessage> : null}
+      </Stack>
+    </Box>
+  );
+}
+
 /**
- * @param {{ order: any, onBack?: () => void }} props  onBack omitted in the work item panel
+ * @param {{ order: any, onBack?: () => void, onSaved: (message: string) => void }} props  onBack omitted in the work item panel
  */
-export function OrderDetail({ order, onBack = undefined }) {
+export function OrderDetail({ order, onSaved, onBack = undefined }) {
   const [draft, setDraft] = useState(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(null);
@@ -140,7 +199,7 @@ export function OrderDetail({ order, onBack = undefined }) {
       cells: [
         { key: 'step', content: <Text>{m.name}{m.status === 'in-progress' ? ' (in progress)' : ''}{m.status === 'not-started' ? ' (not started)' : ''}</Text> },
         { key: 'who', content: m.owner },
-        { key: 'agreed', content: days(m.planDays) },
+        { key: 'agreed', content: m.planDays === m.agreedPlan.factory + m.agreedPlan.buyer ? days(m.planDays) : `${days(m.agreedPlan.factory + m.agreedPlan.buyer)}, now ${m.planDays}` },
         { key: 'actual', content: days(m.total.factory + m.total.buyer) },
         { key: 'over', content: overText },
         { key: 'path', content: m.critical ? <Lozenge appearance="inprogress">Drives it</Lozenge> : <Text>{`${days(Math.max(0, m.float))} slack`}</Text> },
@@ -187,6 +246,14 @@ export function OrderDetail({ order, onBack = undefined }) {
         </Stack>
       </Box>
 
+      {(order.revisions || []).map((x, i) => (
+        <SectionMessage key={i} appearance="success" title={`New date ${fmt(x.to)}, agreed by ${x.agreedBy}`}>
+          <Text>{`Recorded ${fmt(x.on)}. It was ${fmt(x.from)}. Days settled: ${x.buyerDays} the buyer's, ${x.factoryDays} the factory's, ${x.sharedDays} shared.`}</Text>
+        </SectionMessage>
+      ))}
+
+      {order.ifBuyerAnswers ? <CostOfWaiting waiting={order.ifBuyerAnswers} /> : null}
+
       {order.freight ? <FlyingCost freight={order.freight} order={order} /> : null}
 
       <Inline space="space.100">
@@ -209,6 +276,8 @@ export function OrderDetail({ order, onBack = undefined }) {
           </SectionMessage>
         )
       ) : null}
+
+      {order.slipDays > 0 && order.milestones.some((m) => m.status !== 'done') ? <AgreedDate order={order} onSaved={onSaved} /> : null}
 
       <Heading size="small">Step by step</Heading>
       <DynamicTable head={head} rows={rows} />

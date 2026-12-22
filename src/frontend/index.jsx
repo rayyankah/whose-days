@@ -6,6 +6,7 @@ import ForgeReconciler, {
 import { invoke } from '@forge/bridge';
 import { OrderDetail, SplitBar, Figure, statusLozenge, fmt, usd } from './shared.jsx';
 import { NewOrder } from './newOrderForm.jsx';
+import { PasteOrders } from './pasteOrders.jsx';
 
 function whose(a) {
   const words = [
@@ -21,6 +22,29 @@ function whose(a) {
   );
 }
 
+/** How each buyer has done this season, from the same dated record. */
+function Buyers({ buyers }) {
+  const head = {
+    cells: [
+      { key: 'buyer', content: 'Buyer' }, { key: 'orders', content: 'Orders' }, { key: 'ontime', content: 'Approvals on time' },
+      { key: 'over', content: 'Late ones ran over by' }, { key: 'slow', content: 'Slowest approval' },
+      { key: 'days', content: 'Late days: buyer / ours' }, { key: 'fly', content: "Air freight on the buyer's days" },
+    ],
+  };
+  const rows = buyers.map((b) => ({
+    key: b.buyer,
+    cells: [
+      { key: 'buyer', content: b.buyer }, { key: 'orders', content: String(b.orders) },
+      { key: 'ontime', content: b.approvals ? `${b.onTime} of ${b.approvals}` : '-' },
+      { key: 'over', content: b.late ? `${b.averageOver} days on average` : '-' },
+      { key: 'slow', content: b.slowest ? `${b.slowest.order} ${b.slowest.step}: ${b.slowest.days} days against ${b.slowest.agreed}${b.slowest.open ? ', still open' : ''}` : '-' },
+      { key: 'days', content: `${b.lateDays} / ${b.factoryDays}` },
+      { key: 'fly', content: b.freightUsd ? usd(b.freightUsd) : '-' },
+    ],
+  }));
+  return <DynamicTable caption="Buyers this season" head={head} rows={rows} />;
+}
+
 function App() {
   const [data, setData] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -29,7 +53,7 @@ function App() {
   const [note, setNote] = useState(null);
   const [rate, setRate] = useState(null);
   const [factory, setFactory] = useState(null);
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(null); // 'one' | 'paste'
 
   const reload = () => invoke('getSeason').then(setData).catch((e) => setError(String(e && e.message ? e.message : e)));
   useEffect(() => { reload(); }, []);
@@ -64,7 +88,7 @@ function App() {
     return { message: 'Factory name saved. It signs the requests for your own orders.' };
   });
   const added = (message) => act(async () => {
-    setAdding(false);
+    setAdding(null);
     return { message };
   });
   const rateOk = Number(rate) > 0 && Number(rate) <= 100;
@@ -77,9 +101,12 @@ function App() {
   if (!data) return <Spinner label="Loading orders" />;
 
   const order = selected && data.orders.find((o) => o.key === selected);
-  if (order) return <OrderDetail order={order} onBack={() => setSelected(null)} />;
+  if (order) {
+    return <OrderDetail key={`${order.key} ${order.plannedExFactory}`} order={order} onBack={() => setSelected(null)} onSaved={(message) => { setSelected(null); act(async () => ({ message })); }} />;
+  }
 
-  if (adding) return <NewOrder today={data.today} onAdded={added} onCancel={() => setAdding(false)} />;
+  if (adding === 'one') return <NewOrder today={data.today} onAdded={added} onCancel={() => setAdding(null)} />;
+  if (adding === 'paste') return <PasteOrders today={data.today} onAdded={added} onCancel={() => setAdding(null)} />;
 
   const t = data.totals;
   const actNow = data.orders.flatMap((o) => o.alerts.filter((a) => a.severity === 'act-now').map((a) => ({ order: o.key, ...a })));
@@ -114,7 +141,8 @@ function App() {
       <Inline space="space.100" alignBlock="center">
         <Heading size="large">Whose Days</Heading>
         {data.sample ? <Lozenge>{data.allSample ? 'Sample season (fictional)' : 'Includes fictional sample orders'}</Lozenge> : null}
-        <Button onClick={() => setAdding(true)} isDisabled={busy || !data.thisProject}>Add your own order</Button>
+        <Button onClick={() => setAdding('one')} isDisabled={busy || !data.thisProject}>Add your own order</Button>
+        <Button onClick={() => setAdding('paste')} isDisabled={busy || !data.thisProject}>Paste orders from Excel</Button>
       </Inline>
       <Text>{`${data.factory} · as of ${fmt(data.asOf)} · A late garment order may have to fly, and the factory can end up paying. This page shows whose days they were.`}</Text>
       <Inline space="space.150" shouldWrap rowSpace="space.150">
@@ -146,6 +174,7 @@ function App() {
         </SectionMessage>
       ) : null}
       <DynamicTable head={head} rows={rows} emptyView={<Text>No orders in this project yet. Add your own, or load the sample season.</Text>} />
+      {data.buyers.length ? <Buyers buyers={data.buyers} /> : null}
       <Box xcss={xcss({ padding: 'space.150', backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium' })}>
         <Stack space="space.100">
           <Text>
@@ -156,9 +185,10 @@ function App() {
           </Text>
           <Inline space="space.100" alignBlock="center" shouldWrap>
             <Button onClick={loadSample} isDisabled={busy || !data.thisProject}>Load sample season into this project</Button>
-            {data.source === 'jira'
-              ? <Button appearance="subtle" onClick={() => useSource('sample')} isDisabled={busy}>Show built-in sample</Button>
-              : <Button appearance="subtle" onClick={() => useSource('jira')} isDisabled={busy || !data.thisProject}>Read this project's orders</Button>}
+            {data.source !== 'jira' || (data.thisProject && data.sourceProject !== data.thisProject)
+              ? <Button appearance="subtle" onClick={() => useSource('jira')} isDisabled={busy || !data.thisProject}>Read this project's orders</Button>
+              : null}
+            {data.source === 'jira' ? <Button appearance="subtle" onClick={() => useSource('sample')} isDisabled={busy}>Show built-in sample</Button> : null}
             {busy ? <Spinner /> : null}
           </Inline>
           <Inline space="space.100" alignBlock="center">

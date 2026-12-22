@@ -23,16 +23,21 @@ The dates that would settle it are scattered across email threads. By the time s
 - Splits each order's late days into the buyer's, the factory's and shared. The three always add up to the days late.
 - Puts an order at the top of the page when an overdue approval starts to move its ship date: "PO-4533: ask the buyer today."
 - Draws the critical path day by day, orange for the buyer and blue for the factory, darker where a side went past its agreed time.
+- Shows what waiting costs: the ship date if the buyer answers today, in 3 days or in a week.
 - Drafts a polite request for a new date from the recorded dates. You edit it and send it yourself.
+- Records the new date once the buyer agrees. The order gets the new due date and a dated comment, new slips are counted from the new date, and the days already lost stay on the record.
+- Keeps a record per buyer: approvals on time, the slowest one, late days and what they could cost in air freight.
 - Says so when the days are the factory's own, and drafts nothing to the buyer.
 - Estimates the air freight if the order has to fly, split by the same days. Pieces, weight and rate are on screen, and you can change the rate.
-- Takes your own orders through a form. Each becomes a Jira work item with 13 step subtasks, and you set the agreed days for every step.
+- Takes your own orders through a form, or up to 30 at a time pasted from Excel. Each becomes a Jira work item with 13 step subtasks, and you set the agreed days for every step.
 - Shows the same view in a panel on the order and on each of its steps.
-- Answers questions through a Rovo agent, and offers the same three actions to other AI tools over MCP.
+- Answers questions through a Rovo agent, and offers the same four actions to other AI tools over MCP.
 - Publishes a delay record per order to the Teamwork Graph, so Rovo Search can find it (once a site admin connects it).
 - Comments on an order's work item, in a daily check, the first time it needs action.
 
 ![Whose days were they, on PO-4521](docs/images/whose-days.png)
+
+![What waiting does to the ship date](docs/images/waiting.png)
 
 ## Install it in Jira
 
@@ -76,16 +81,18 @@ The agreed days per step are a reasonable illustration, not industry data. The o
 ## Code
 
 ```
-src/engine/      the calculation: dates, network, attribution, freight, draft (no Forge dependencies)
+src/engine/      the calculation: dates, network, attribution, freight, draft,
+                 waiting, agreed dates, buyer record (no Forge dependencies)
 src/sample/      the sample season and the T&A template (71 planned days)
-src/jira/        Jira work items and status history -> orders; order form; sample loader
+src/jira/        Jira work items and status history -> orders; order form; Excel paste;
+                 agreed dates; sample loader
 src/graph/       Teamwork Graph connector: delay records as documents
 src/index.js     Forge resolver, Rovo actions, daily check
 src/notify.js    daily act-now comments (new alerts only)
 src/store.js     where the season comes from, and settings (Forge storage)
 src/frontend/    Jira project page, order form and work item panel (UI Kit)
 demo/            the browser demo, on the same engine
-test/            71 tests (node:test)
+test/            81 tests (node:test)
 ```
 
 Run the tests with Node 22.12 or later. Nothing to install:
@@ -109,7 +116,7 @@ forge install
 
 ## Status
 
-Checked on a Jira Cloud site: the season page, the sample loader, the order form, the work item panel, a status change clearing an alert, the Rovo agent, the daily check, Rovo Search and the MCP tools.
+Checked on a Jira Cloud site: the season page, the sample loader, the order form, pasting orders from Excel, saving an agreed date, the work item panel, a status change clearing an alert, the Rovo agent, the daily check, Rovo Search and the MCP tools.
 
 Buyer replies by email through Jira Service Management are written and covered by tests, but have not run on a live service desk. No factory has used the app yet.
 

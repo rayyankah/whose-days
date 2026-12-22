@@ -16,8 +16,9 @@ export async function requireProjectPermission(projectKey, permission) {
   const data = res.ok ? await res.json() : null;
   const p = data && data.permissions && data.permissions[permission];
   if (!p || p.havePermission !== true) {
-    throw new Error(permission === 'BROWSE_PROJECTS'
-      ? `You do not have access to the orders in Jira project ${projectKey}.`
-      : `You need permission to create work items in Jira project ${projectKey}.`);
+    const needs = { CREATE_ISSUES: 'create work items', EDIT_ISSUES: 'edit work items' }[permission];
+    throw new Error(needs
+      ? `You need permission to ${needs} in Jira project ${projectKey}.`
+      : `You do not have access to the orders in Jira project ${projectKey}.`);
   }
 }

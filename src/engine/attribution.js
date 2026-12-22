@@ -218,6 +218,7 @@ export function analyzeOrder(order, asOf) {
       dependsOn: m.dependsOn || [],
       planDays: t.plan.factory + t.plan.buyer,
       plan: t.plan,
+      agreedPlan: planOf({ plan: m.agreedPlan || m.plan }), // as agreed at the start, before any new date
       total: t.total,
       elapsed: t.elapsed,
       excess,
@@ -244,6 +245,7 @@ export function analyzeOrder(order, asOf) {
     asOf,
     start: order.start,
     plannedExFactory: order.plannedExFactory,
+    ...(order.revisions ? { revisions: order.revisions, originalExFactory: order.originalExFactory } : {}),
     forecastExFactory: toIso(forecastEnd),
     slipDays,
     status,

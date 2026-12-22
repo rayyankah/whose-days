@@ -3,7 +3,8 @@
 //
 // Model in Jira:
 // - Order: a work item with entity property `whose-days-order`:
-//     { po?, buyer, style, quantity, kgPerPiece?, start: 'YYYY-MM-DD', plannedExFactory: 'YYYY-MM-DD', contact?, sample?, story? }
+//     { po?, buyer, style, quantity, kgPerPiece?, start: 'YYYY-MM-DD', plannedExFactory: 'YYYY-MM-DD', contact?, sample?, story?,
+//       revisions? }   <- new ex-factory dates the buyer agreed to (src/engine/revision.js)
 // - Step: a child work item with entity property `whose-days-step`:
 //     { key: 'LD-APP', owner: 'buyer'|'factory', plan: { factory?, buyer? }, dependsOn: [...], terminal?,
 //       segments?, done?, recordedUntil? }   <- earlier dated record for orders already running
@@ -16,6 +17,7 @@
 
 import { segmentsFromJsm } from './jsm.js';
 import { localDate } from './time.js';
+import { applyRevisions } from '../engine/revision.js';
 
 export const DEFAULT_STATUS_PARTY = {
   'with factory': 'factory',
@@ -137,7 +139,7 @@ export function orderFromJira(orderIssue, stepIssues, opts = {}) {
     if (done) m.done = done;
     return m;
   });
-  return {
+  return applyRevisions({
     key: o.po || orderIssue.key, // the buyer's PO number when given, else the Jira key
     issueKey: orderIssue.key,
     ...(o.sample ? { sample: true } : {}),
@@ -150,5 +152,5 @@ export function orderFromJira(orderIssue, stepIssues, opts = {}) {
     start: o.start,
     plannedExFactory: o.plannedExFactory,
     milestones,
-  };
+  }, Array.isArray(o.revisions) ? o.revisions : []);
 }
