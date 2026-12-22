@@ -8,7 +8,7 @@
 
 ![The season page in Jira](docs/images/season.png)
 
-Entry for Codegeist 2026, category *Apps for Specialized Industries*, with the Rovo agent, Atlassian MCP and Teamwork Graph bonuses. All orders, buyers and factories shown are fictional.
+Entry for Codegeist 2026, category *Apps for Specialized Industries*, with the Atlassian MCP bonus. It also has a Rovo agent and a Teamwork Graph connector. All orders, buyers and factories shown are fictional.
 
 ## The problem
 
