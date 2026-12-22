@@ -20,6 +20,8 @@ In Forge storage, on your site only:
 
 It does not store account ids, email addresses or comment text there.
 
+The app writes short technical logs (counts, dates, alert ids, work item keys and error messages) that Atlassian keeps and the developer can read to fix problems. A site admin can turn this access off.
+
 ## What it writes
 
 - When you press "Load sample season", fictional orders and steps as work items in that project.
@@ -28,7 +30,7 @@ It does not store account ids, email addresses or comment text there.
 
 ## AI
 
-The delay calculation is ordinary code, not a language model. If you use the Rovo agent, Rovo processes your question and the order data the action returns, under Atlassian's own terms.
+The delay calculation is ordinary code, not a language model. If an admin turns on the app's tools for MCP apps, a person can connect their own AI app to them; it then gets the same order data that this person may see. If you use the Rovo agent, Rovo processes your question and the order data the action returns, under Atlassian's own terms.
 
 ## Deleting your data
 

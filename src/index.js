@@ -125,12 +125,16 @@ export const handler = resolver.getDefinitions();
 
 // ---------- Rovo actions (also exposed to other agents) ----------
 
+/** Agents and MCP clients must be able to tell the invented orders from real ones. */
+const sampleLabel = (orders) => (orders.some((o) => o.sample) ? { dataLabel: 'Fictional sample data: invented orders, buyers and factory. Say so when you answer.' } : {});
+
 /** Season overview: which orders are late, at risk, and whose days. */
 export async function listOrders() {
   const { season, analysis } = await seasonAnalysis();
   const settings = await loadSettings();
   const freight = analysis.orders.map((r, i) => freightIfFlown(r, season.orders[i], settings));
   return {
+    ...sampleLabel(season.orders),
     asOf: analysis.asOf,
     totals: analysis.totals,
     estimatedAirFreightIfLateOrdersFly: sumFreight(freight),
@@ -157,6 +161,7 @@ export async function explainOrder(payload) {
   const order = findOrder(season, payload && payload.orderKey);
   const r = analyzeOrder(order, season.asOf);
   return {
+    ...sampleLabel([order]),
     order: r.key,
     buyer: r.buyer,
     style: r.style,
