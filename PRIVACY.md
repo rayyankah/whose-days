@@ -25,6 +25,7 @@ The app writes short technical logs (counts, dates, alert ids, work item keys an
 ## What it writes
 
 - When you press "Load sample season", fictional orders and steps as work items in that project.
+- When you add your own order, that order and its steps as work items in that project. If Jira refuses the steps, the app removes the order it has just created.
 - Once a day, a comment on an order's work item when a new act-now alert appears.
 - If an admin connects the Teamwork Graph connector, one delay record per order, visible to people on your Atlassian site. Disconnecting it deletes those records.
 

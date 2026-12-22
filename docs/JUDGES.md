@@ -1,6 +1,8 @@
 # Test Whose Days in 5 minutes
 
-You need a Jira site where you are an admin. No keys, no outside accounts, no paid plan beyond Rovo for step 5. All data in the app is a fictional sample season.
+**No Jira at hand?** The [browser demo](https://rayyankah.github.io/whose-days/demo/) runs the same calculation with nothing to install.
+
+For the app itself you need a Jira site where you are an admin. There are no keys or outside accounts, and only step 6 needs Rovo. The app opens on a fictional sample season.
 
 ## 1. Install (1 minute)
 
@@ -23,12 +25,19 @@ Choose your site and approve. The app installs into Jira.
 
 ## 4. Make it run on real work items (1 minute)
 
-1. At the bottom of the page click **Load sample season into this project**. It creates 6 orders and 78 steps as Jira work items in about a minute.
+1. Near the bottom of the page click **Load sample season into this project**. It creates 6 orders and 78 steps as Jira work items in about a minute.
 2. Open the order **PO-4533** in Jira, then its subtask **PP sample approval**, and set it to **Done**.
 3. Go back to the **Whose Days** tab and reload. The alert is gone and the forecast has stopped slipping.
 4. To see the same view on a work item, open an order or a step and choose **Whose Days** from its apps menu.
 
-## 5. Rovo agent (needs Rovo on the site)
+## 5. Add your own order (1 minute)
+
+1. At the top of the page click **Add your own order**.
+2. Fill in the order number, buyer, style and pieces. The dates and the agreed days for each step are filled in already, and you can change them.
+3. Click **Add order**. Whose Days creates the order and its 13 steps as Jira work items.
+4. From then on, set a step to **Done** in Jira when it is finished. An approval counts against the buyer from the day the step before it is done.
+
+## 6. Rovo agent (needs Rovo on the site)
 
 Open **Ask Rovo**, choose the agent **Whose Days**, and try its three starters:
 
@@ -36,15 +45,15 @@ Open **Ask Rovo**, choose the agent **Whose Days**, and try its three starters:
 - Why is PO-4521 late, and whose days were they?
 - Draft the revised date request for PO-4533
 
-The agent calls the same code as the page, so the numbers always match.
+The agent calls the same code as the page, so the numbers match.
 
-## 6. Teamwork Graph (optional, site admin)
+## 7. Teamwork Graph (optional, site admin)
 
 1. In `admin.atlassian.com` go to **Connectors > All connectors > Add connector**, choose **Whose Days delay records**, name it and connect.
 2. On the Whose Days page, after step 4, click **Publish now**.
 3. After a few minutes, search for "PO-4521 delay record" in Rovo Search.
 
-## 7. MCP tools (optional, site admin)
+## 8. MCP tools (optional, site admin)
 
 1. In `admin.atlassian.com` go to **Apps > Sites > your site > Connected apps > Whose Days > Tools** and turn on the three tools.
 2. Connect a client, for example Claude Code:
@@ -53,6 +62,6 @@ The agent calls the same code as the page, so the numbers always match.
 
 ## Daily check
 
-Once a day the app comments on an order's work item the first time an act-now alert appears. There is nothing to configure. It can take up to a day after installing to see the first one.
+Once a day the app comments on an order's work item the first time an act-now alert appears. You don't have to configure it. It can take up to a day after installing to see the first one.
 
 Something not working? https://github.com/rayyankah/whose-days/issues

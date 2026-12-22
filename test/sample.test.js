@@ -91,3 +91,13 @@ test('nothing in the sample happens after today', () => {
     }
   }
 });
+
+test('what-if days (browser demo): the buyer on time takes away the buyer\'s days', () => {
+  const at = (took) => {
+    const s = buildSampleSeason('2026-12-22', { 'PO-4521': took });
+    return analyzeOrder(s.orders[0], s.asOf).attribution;
+  };
+  assert.deepEqual([at({}).buyerDays, at({}).factoryDays], [7, 2]);
+  assert.deepEqual([at({ 'LD-APP': 5 }).buyerDays, at({ 'LD-APP': 5 }).factoryDays], [0, 2]);
+  assert.equal(at({ 'LD-APP': 20 }).buyerDays, 15);
+});

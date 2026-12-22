@@ -64,7 +64,7 @@ export function draftRevisedDateRequest(analysis, opts = {}) {
     const why = [];
     if (a.buyerDays > 0) {
       why.push(
-        `${plural(a.buyerDays, 'day')} of this change come from approval times beyond those agreed in the ` +
+        `${plural(a.buyerDays, 'day')} of this change ${a.buyerDays === 1 ? 'comes' : 'come'} from approval times beyond those agreed in the ` +
           'Time & Action plan.',
       );
     }
@@ -76,7 +76,7 @@ export function draftRevisedDateRequest(analysis, opts = {}) {
     }
     if (a.concurrentDays > 0) {
       why.push(
-        `${plural(a.concurrentDays, 'day')} were lost on both sides at once (an approval and one of our own ` +
+        `${plural(a.concurrentDays, 'day')} ${a.concurrentDays === 1 ? 'was' : 'were'} lost on both sides at once (an approval and one of our own ` +
           'steps on parallel paths).',
       );
     }
@@ -89,7 +89,9 @@ export function draftRevisedDateRequest(analysis, opts = {}) {
     lines.push(why.join(' '));
     if (a.factoryDays > 0) {
       lines.push(
-        `To be transparent: ${plural(a.factoryDays, 'day')} are on our side, and we are working to recover them.`,
+        a.factoryDays === 1
+          ? '1 day is on our side, and we are working to recover it.'
+          : `${a.factoryDays} days are on our side, and we are working to recover them.`,
       );
     }
     lines.push('');

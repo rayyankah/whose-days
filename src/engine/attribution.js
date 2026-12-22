@@ -12,7 +12,9 @@
 //
 // Clock rule: a gap before a segment belongs to that segment's party ("the ball was in
 // their court"). A milestone nobody has started yet, though it could start, is idle time
-// of its owner.
+// of its owner. A buyer approval needs no "start": it is with the buyer from the day the
+// step before it finished. A step marked done with no other record took from the day it
+// could start until the day it was done, on its owner's clock.
 
 import { toDay, toIso } from './dates.js';
 import { forwardPass, backwardPass, terminalKey, criticalPath } from './network.js';
@@ -50,8 +52,15 @@ export function partyTime(m, earliestDay, asOfDay) {
   const elapsed = { factory: 0, buyer: 0 };
   const remaining = { factory: 0, buyer: 0 };
   const pieces = [];
-  const status = statusOf(m);
   const owner = m.owner || 'factory';
+  if (!(m.segments || []).length) {
+    const sentToBuyer = !m.done && owner === 'buyer' && asOfDay > earliestDay;
+    if (m.done || sentToBuyer) {
+      const only = { party: owner, from: toIso(earliestDay), ...(m.done ? { to: m.done } : {}) };
+      return partyTime({ ...m, segments: [only] }, earliestDay, asOfDay);
+    }
+  }
+  const status = statusOf(m);
 
   if (status === 'not-started') {
     // Could start but nobody has started it: the owner's clock is running.
@@ -205,7 +214,7 @@ export function analyzeOrder(order, asOf) {
       key: m.key,
       name: m.name,
       owner: m.owner || 'factory',
-      status: statusOf(m),
+      status: t.openParty ? 'in-progress' : statusOf(m),
       dependsOn: m.dependsOn || [],
       planDays: t.plan.factory + t.plan.buyer,
       plan: t.plan,
@@ -323,6 +332,26 @@ function buildStrip(milestones, crit) {
     }
   }
   return out;
+}
+
+/**
+ * Set aside orders that cannot be analysed (a step deleted, no steps, details missing), so one
+ * badly set up order never hides the others.
+ * @returns {{ usable: any[], problems: { key: string, reason: string }[] }}
+ */
+export function splitUsable(orders, asOf) {
+  const usable = [];
+  const problems = [];
+  for (const o of orders) {
+    try {
+      if (!o.milestones || !o.milestones.length) throw new Error('it has no steps');
+      analyzeOrder(o, asOf);
+      usable.push(o);
+    } catch (e) {
+      problems.push({ key: o.key, reason: e.message });
+    }
+  }
+  return { usable, problems };
 }
 
 /** Analyse a list of orders and summarise the season. */

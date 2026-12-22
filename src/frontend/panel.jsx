@@ -17,7 +17,7 @@ function Panel() {
   if (!state) return <Spinner label="Loading order" />;
   if (state.error) return <SectionMessage appearance="error" title="Could not load"><Text>{state.error}</Text></SectionMessage>;
   if (!state.order) {
-    return <Text>This work item is not a Whose Days order or step. Orders carry the label whose-days-order; open the Whose Days project page to load the sample season.</Text>;
+    return <Text>This work item is not a Whose Days order or step. Add an order, or load the sample season, on the Whose Days page of this project.</Text>;
   }
   return <OrderDetail order={state.order} />;
 }

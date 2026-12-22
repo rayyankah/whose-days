@@ -17,6 +17,7 @@ import {
 } from './sampleIssues.js';
 import { searchAll } from './read.js';
 import { factoryToday } from './time.js';
+import { buildNewOrder } from './newOrder.js';
 
 const PROJECT_KEY = /^[A-Z][A-Z0-9_]{1,9}$/;
 
@@ -62,7 +63,7 @@ export async function loadSampleStep(projectKey, today = factoryToday()) {
     .map((i) => ({ key: i.key, ...((i.properties || {})['whose-days-order'] || {}) }))
     .filter((o) => o.sample && o.po);
   if (orderIssues.length && !existingOrders.length) {
-    return { done: true, created: 0, message: 'This project already has real orders; the sample was not loaded.' };
+    return { done: true, created: 0, message: 'This project already has your own orders, so the sample was not loaded. Load it in another project.' };
   }
 
   const anchor = sampleAnchor(today, buildSampleSeason(today), existingOrders);
@@ -98,4 +99,36 @@ export async function loadSampleStep(projectKey, today = factoryToday()) {
     projectId: target.projectId, issueTypeId: target.stepTypeId, recordedUntil: anchor,
   })));
   return { done: false, created: created.length, message: `Added ${created.length} steps to ${next.order.key}…` };
+}
+
+/**
+ * "Add your own order": one order work item and its 13 T&A steps, about 5 s in all.
+ * If the steps cannot be created, the order work item just created is removed again.
+ */
+export async function createOrder(projectKey, input, today = factoryToday()) {
+  if (!PROJECT_KEY.test(projectKey || '')) throw new Error(`bad project key ${projectKey}`);
+  const { order, errors } = buildNewOrder(input, today);
+  if (!order) return { ok: false, errors };
+
+  const existing = await searchAll({
+    jql: `project = "${projectKey}" AND labels = ${ORDER_LABEL}`,
+    fields: ['summary'],
+    properties: ['whose-days-order'],
+  });
+  const poOf = (i) => String(((i.properties || {})['whose-days-order'] || {}).po || '').toUpperCase();
+  const same = existing.find((i) => poOf(i) === order.key);
+  if (same) return { ok: false, errors: [`${order.key} is already in this project (${same.key}).`] };
+
+  const target = await projectTarget(projectKey);
+  const [parent] = await bulkCreate([orderIssuePayload(order, { projectId: target.projectId, issueTypeId: target.orderTypeId })]);
+  try {
+    await bulkCreate(order.milestones.map((m) => stepIssuePayload(m, parent.key, {
+      projectId: target.projectId, issueTypeId: target.stepTypeId,
+    })));
+  } catch (e) {
+    await jira(route`/rest/api/3/issue/${parent.key}?deleteSubtasks=true`, { method: 'DELETE' })
+      .catch((err) => console.error(`Whose Days: could not remove ${parent.key}: ${err.message}`));
+    throw e;
+  }
+  return { ok: true, issueKey: parent.key, message: `${order.key} added as ${parent.key} with ${order.milestones.length} steps. Mark a step Done in Jira when it is finished.` };
 }

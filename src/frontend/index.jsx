@@ -5,6 +5,7 @@ import ForgeReconciler, {
 } from '@forge/react';
 import { invoke } from '@forge/bridge';
 import { OrderDetail, SplitBar, Figure, statusLozenge, fmt, usd } from './shared.jsx';
+import { NewOrder } from './newOrderForm.jsx';
 
 function whose(a) {
   const words = [
@@ -27,6 +28,8 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState(null);
   const [rate, setRate] = useState(null);
+  const [factory, setFactory] = useState(null);
+  const [adding, setAdding] = useState(false);
 
   const reload = () => invoke('getSeason').then(setData).catch((e) => setError(String(e && e.message ? e.message : e)));
   useEffect(() => { reload(); }, []);
@@ -56,6 +59,14 @@ function App() {
     await invoke('saveSettings', { usdPerKg: rate });
     return { message: `Air freight rate set to US$${rate} per kg.` };
   });
+  const saveFactory = () => act(async () => {
+    await invoke('saveSettings', { factoryName: factory });
+    return { message: 'Factory name saved. It signs the requests for your own orders.' };
+  });
+  const added = (message) => act(async () => {
+    setAdding(false);
+    return { message };
+  });
   const rateOk = Number(rate) > 0 && Number(rate) <= 100;
   const useSource = (source) => act(async () => {
     await invoke('saveSettings', { source });
@@ -67,6 +78,8 @@ function App() {
 
   const order = selected && data.orders.find((o) => o.key === selected);
   if (order) return <OrderDetail order={order} onBack={() => setSelected(null)} />;
+
+  if (adding) return <NewOrder today={data.today} onAdded={added} onCancel={() => setAdding(false)} />;
 
   const t = data.totals;
   const actNow = data.orders.flatMap((o) => o.alerts.filter((a) => a.severity === 'act-now').map((a) => ({ order: o.key, ...a })));
@@ -100,7 +113,8 @@ function App() {
     <Stack space="space.200">
       <Inline space="space.100" alignBlock="center">
         <Heading size="large">Whose Days</Heading>
-        {data.sample ? <Lozenge>Sample season (fictional)</Lozenge> : null}
+        {data.sample ? <Lozenge>{data.allSample ? 'Sample season (fictional)' : 'Includes fictional sample orders'}</Lozenge> : null}
+        <Button onClick={() => setAdding(true)} isDisabled={busy || !data.thisProject}>Add your own order</Button>
       </Inline>
       <Text>{`${data.factory} · as of ${fmt(data.asOf)} · A late garment order may have to fly, and the factory can end up paying. This page shows whose days they were.`}</Text>
       <Inline space="space.150" shouldWrap rowSpace="space.150">
@@ -114,6 +128,12 @@ function App() {
           <Text>{data.loadError}</Text>
         </SectionMessage>
       ) : null}
+      {data.problems.length ? (
+        <SectionMessage appearance="warning" title="Some orders are left out">
+          {data.problems.map((p) => <Text key={p.key}><Strong>{p.key}: </Strong>{p.reason}.</Text>)}
+        </SectionMessage>
+      ) : null}
+      {note ? <SectionMessage appearance={note.failed ? 'error' : busy ? 'information' : 'success'}><Text>{note.message}</Text></SectionMessage> : null}
       {askBuyer.map((a, i) => (
         <SectionMessage key={i} appearance="warning" title={`${a.order}: ask the buyer today`}>
           <Text>{a.message}</Text>
@@ -125,16 +145,16 @@ function App() {
           {ourSide.map((a, i) => <Text key={i}><Strong>{a.order}: </Strong>{a.message}</Text>)}
         </SectionMessage>
       ) : null}
-      <DynamicTable head={head} rows={rows} emptyView={<Text>No orders labelled whose-days-order in this project yet.</Text>} />
+      <DynamicTable head={head} rows={rows} emptyView={<Text>No orders in this project yet. Add your own, or load the sample season.</Text>} />
       <Box xcss={xcss({ padding: 'space.150', backgroundColor: 'color.background.neutral', borderRadius: 'radius.medium' })}>
         <Stack space="space.100">
           <Text>
             <Strong>Data: </Strong>
             {data.source === 'jira'
-              ? `work items in project ${data.sourceProject} (orders labelled whose-days-order, steps as their sub-tasks)`
+              ? `work items in project ${data.sourceProject}, with each step as a subtask`
               : 'built-in sample season (not stored in Jira)'}
           </Text>
-          <Inline space="space.100" alignBlock="center">
+          <Inline space="space.100" alignBlock="center" shouldWrap>
             <Button onClick={loadSample} isDisabled={busy || !data.thisProject}>Load sample season into this project</Button>
             {data.source === 'jira'
               ? <Button appearance="subtle" onClick={() => useSource('sample')} isDisabled={busy}>Show built-in sample</Button>
@@ -148,6 +168,13 @@ function App() {
             </Box>
             <Button onClick={saveRate} isDisabled={busy || !rateOk}>Save rate</Button>
           </Inline>
+          <Inline space="space.100" alignBlock="center">
+            <Text><Strong>Your factory's name: </Strong></Text>
+            <Box xcss={xcss({ width: '240px' })}>
+              <Textfield aria-label="Factory name used to sign requests" defaultValue={data.factoryName || ''} onChange={(e) => setFactory(e.target.value)} />
+            </Box>
+            <Button onClick={saveFactory} isDisabled={busy || factory === null}>Save name</Button>
+          </Inline>
           {data.source === 'jira' ? (
             <Inline space="space.100" alignBlock="center">
               <Text>
@@ -159,7 +186,6 @@ function App() {
               {data.graphConnected ? <Button onClick={publishToGraph} isDisabled={busy}>Publish now</Button> : null}
             </Inline>
           ) : null}
-          {note ? <SectionMessage appearance={note.failed ? 'error' : busy ? 'information' : 'success'}><Text>{note.message}</Text></SectionMessage> : null}
         </Stack>
       </Box>
       <Text>Whose Days records who had each step and for how long. It is a record for agreeing a new date early, not a legal finding.</Text>

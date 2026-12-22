@@ -1,11 +1,11 @@
 {
   "name": "whose-days",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Whose Days: who owns each day of a garment order's delay. A Forge app for Jira and Rovo.",
   "private": true,
   "license": "MIT",
   "scripts": {
-    "test": "node --test test/engine.test.js test/sample.test.js test/jira.test.js test/sampleIssues.test.js test/notify.test.js test/jsm.test.js test/graph.test.js test/freight.test.js",
+    "test": "node --test test/engine.test.js test/sample.test.js test/jira.test.js test/sampleIssues.test.js test/notify.test.js test/jsm.test.js test/graph.test.js test/freight.test.js test/newOrder.test.js",
     "demo": "node scripts/demo.js",
     "check": "node scripts/check-forge.cjs",
     "lint": "forge lint"

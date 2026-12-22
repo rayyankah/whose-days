@@ -68,7 +68,7 @@ function FlyingCost({ freight, order }) {
         <Heading size="small">{`If this order has to fly: about ${usd(freight.totalUsd)}`}</Heading>
         <Text><Strong>{`Split by whose days they were: ${parts}.`}</Strong></Text>
         <Text size="small">
-          {`Estimate: ${order.quantity.toLocaleString('en-US')} pcs × ${freight.kgPerPiece} kg${freight.weightAssumed ? ' (assumed weight)' : ''} × US$${freight.usdPerKg} per kg by air. A starting point for the conversation, not a quote or a claim.`}
+          {`Estimate: ${order.quantity.toLocaleString('en-US')} pcs × ${freight.kgPerPiece} kg${freight.weightAssumed ? ' (assumed weight)' : ''} × US$${freight.usdPerKg} per kg by air. Use it to start the conversation. It is not a quote or a claim.`}
         </Text>
       </Stack>
     </Box>
@@ -108,11 +108,17 @@ export function Strip({ strip }) {
 export function OrderDetail({ order, onBack = undefined }) {
   const [draft, setDraft] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(null);
   const a = order.attribution;
 
   const getDraft = async () => {
     setLoading(true);
-    setDraft(await invoke('getDraft', { orderKey: order.key }));
+    setFailed(null);
+    try {
+      setDraft(await invoke('getDraft', { orderKey: order.key }));
+    } catch (e) {
+      setFailed(String(e && e.message ? e.message : e));
+    }
     setLoading(false);
   };
 
@@ -137,7 +143,7 @@ export function OrderDetail({ order, onBack = undefined }) {
         { key: 'agreed', content: days(m.planDays) },
         { key: 'actual', content: days(m.total.factory + m.total.buyer) },
         { key: 'over', content: overText },
-        { key: 'path', content: m.critical ? <Lozenge appearance="inprogress">Drives it</Lozenge> : <Text>{`${m.float} days slack`}</Text> },
+        { key: 'path', content: m.critical ? <Lozenge appearance="inprogress">Drives it</Lozenge> : <Text>{`${days(Math.max(0, m.float))} slack`}</Text> },
       ],
     };
   });
@@ -171,7 +177,7 @@ export function OrderDetail({ order, onBack = undefined }) {
                 {`If the factory had kept to plan: ${onTimeOr(order.butFor.factoryOnTime, order.plannedExFactory)}.`}
               </Text>
               {a.overlapDays > 0 ? <Text>{`Shared: ${days(a.overlapDays)} would not have been lost if either side alone had kept to the agreed times.`}</Text> : null}
-              {a.concurrentDays > 0 ? <Text>{`Shared: ${days(a.concurrentDays)} were late on both sides at once; only both keeping to time would have saved them.`}</Text> : null}
+              {a.concurrentDays > 0 ? <Text>{`Shared: ${days(a.concurrentDays)} were late on both sides at once, so both would have had to keep to time to save them.`}</Text> : null}
             </Stack>
           ) : (
             <Text>On the agreed date so far. Nobody owns any days.</Text>
@@ -187,6 +193,7 @@ export function OrderDetail({ order, onBack = undefined }) {
         <Button appearance="primary" onClick={getDraft} isDisabled={loading}>Draft revised date request</Button>
         {loading ? <Spinner /> : null}
       </Inline>
+      {failed ? <SectionMessage appearance="error" title="Could not write the draft"><Text>{failed}</Text></SectionMessage> : null}
       {draft ? (
         draft.canSend ? (
           <Stack space="space.100">
@@ -196,7 +203,9 @@ export function OrderDetail({ order, onBack = undefined }) {
           </Stack>
         ) : (
           <SectionMessage appearance="information" title="Nothing to ask the buyer">
-            <Text>The days on this order are not the buyer's, so no request is drafted. Recover them on our side.</Text>
+            <Text>{order.slipDays > 0
+              ? "The days on this order are not the buyer's, so no request is drafted. Recover them on our side."
+              : 'This order is on its agreed date, so there is no new date to ask for.'}</Text>
           </SectionMessage>
         )
       ) : null}

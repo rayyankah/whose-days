@@ -1,5 +1,5 @@
 // Turn Jira work items into Whose Days orders. Pure functions (no Forge calls) so they are
-// tested offline; src/jira/read.js (next) fetches the JSON and passes it here.
+// tested offline; src/jira/read.js fetches the JSON and passes it here.
 //
 // Model in Jira:
 // - Order: a work item with entity property `whose-days-order`:
@@ -100,7 +100,11 @@ function mergeRecord(stepProp, fromHistory) {
 
 function prop(issue, name) {
   const p = issue.properties && issue.properties[name];
-  if (!p) throw new Error(`${issue.key}: missing entity property ${name}`);
+  if (!p) {
+    throw new Error(name === 'whose-days-order'
+      ? 'it has the Whose Days label but no order details. Add orders with the form on this page'
+      : `step ${issue.key} has no plan details`);
+  }
   return p;
 }
 

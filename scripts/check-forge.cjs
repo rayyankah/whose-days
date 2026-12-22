@@ -22,7 +22,7 @@ process.chdir(path.join(__dirname, '..'));
   if (!r.success) failed = true;
 
   const ts = require(path.join(cliModules, 'typescript'));
-  const program = ts.createProgram(['src/frontend/index.jsx', 'src/frontend/panel.jsx', 'src/graph/records.js', 'src/graph/connector.js'], {
+  const program = ts.createProgram(['src/frontend/index.jsx', 'src/frontend/panel.jsx', 'src/frontend/newOrderForm.jsx', 'src/graph/records.js', 'src/graph/connector.js'], {
     allowJs: true, checkJs: true, noEmit: true, skipLibCheck: true,
     jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext, moduleResolution: ts.ModuleResolutionKind.Bundler,
     target: ts.ScriptTarget.ES2022, esModuleInterop: true, types: [],

@@ -66,7 +66,7 @@ test('an order read from Jira gives the same answer as the hand-built one', () =
 });
 
 test('missing entity property is a clear error', () => {
-  assert.throws(() => orderFromJira({ key: 'X-1', properties: {} }, []), /missing entity property whose-days-order/);
+  assert.throws(() => orderFromJira({ key: 'X-1', properties: {} }, []), /no order details/);
 });
 
 test('earlier record in the step property, later changes from Jira history', () => {

@@ -30,7 +30,8 @@ export async function searchAll(body) {
   return issues;
 }
 
-/** All Whose Days orders in a Jira project, as engine orders. Two searches in parallel
+/** All Whose Days orders in a Jira project: { orders, problems }. Orders whose details are
+ * missing are listed in problems instead of failing the page. Two searches in parallel
  * (orders, and all steps with their history), not one per order: the page must load well
  * inside Forge's 25 s limit (one search per order took ~15 s for six orders live). */
 export async function readOrdersFromJira(projectKey, opts = {}) {
@@ -56,9 +57,17 @@ export async function readOrdersFromJira(projectKey, opts = {}) {
     byParent.get(parent).push(step);
   }
   const jsm = await readJsmForSteps(steps);
-  return orders
-    .filter((o) => ISSUE_KEY.test(o.key))
-    .map((o) => orderFromJira(o, byParent.get(o.key) || [], { ...opts, jsm }));
+  const found = [];
+  const problems = [];
+  for (const o of orders) {
+    if (!ISSUE_KEY.test(o.key)) continue;
+    try {
+      found.push(orderFromJira(o, byParent.get(o.key) || [], { ...opts, jsm }));
+    } catch (e) {
+      problems.push({ key: o.key, reason: e.message });
+    }
+  }
+  return { orders: found, problems };
 }
 
 /** The order a work item belongs to (the item itself, or a step's parent), for the issue

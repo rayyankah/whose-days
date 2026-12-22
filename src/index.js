@@ -5,12 +5,11 @@
 import Resolver from '@forge/resolver';
 import api, { route } from '@forge/api';
 import { kvs } from '@forge/kvs';
-import { loadSeason, loadSettings, saveSettings } from './store.js';
-import { loadSampleStep } from './jira/loader.js';
+import { loadSeason, loadSettings, saveSettings, signerFor } from './store.js';
+import { loadSampleStep, createOrder } from './jira/loader.js';
 import { readOrderForIssue } from './jira/read.js';
 import { requireProjectPermission } from './jira/access.js';
 import { factoryToday } from './jira/time.js';
-import { SAMPLE_FACTORY } from './sample/season.js';
 import { newActNowAlerts, alertCommentAdf } from './notify.js';
 import { publishDelayRecords, graphConnection } from './graph/connector.js';
 
@@ -58,12 +57,16 @@ resolver.define('getSeason', async ({ context }) => {
     usdPerKg: settings.usdPerKg,
     freight: sumFreight(freight),
     asOf: season.asOf,
-    factory: settings.factoryName || season.factory,
+    factory: season.factory,
+    factoryName: settings.factoryName,
+    today: factoryToday(),
+    problems: season.problems || [],
     source: settings.source,
     sourceProject: settings.projectKey,
     thisProject: projectKeyOf(context),
     graphConnected: Boolean(await graphConnection()),
     sample: season.orders.some((o) => o.sample),
+    allSample: season.orders.every((o) => o.sample),
     totals: analysis.totals,
     orders: analysis.orders.map((r, i) => ({ ...r, freight: freight[i], story: season.orders[i].story, contact: season.orders[i].contact })),
   };
@@ -73,10 +76,10 @@ resolver.define('getDraft', async ({ payload, context }) => {
   const settings = await loadSettings();
   const issueKey = context && context.extension && context.extension.issue ? context.extension.issue.key : '';
   const fromPanel = issueKey ? await readOrderForIssue(issueKey) : null;
-  const season = fromPanel ? { asOf: factoryToday(), factory: settings.factoryName || (fromPanel.sample ? SAMPLE_FACTORY : ''), orders: [fromPanel] } : await loadSeason();
+  const season = fromPanel ? { asOf: factoryToday(), orders: [fromPanel] } : await loadSeason();
   const order = findOrder(season, payload.orderKey);
   const r = analyzeOrder(order, season.asOf);
-  return draftRevisedDateRequest(r, { factoryName: settings.factoryName || season.factory, contactName: order.contact });
+  return draftRevisedDateRequest(r, { factoryName: signerFor(order, settings), contactName: order.contact });
 });
 
 // Work item panel: the order this work item belongs to, analysed as of today.
@@ -108,6 +111,15 @@ resolver.define('loadSampleStep', async ({ context }) => {
   return result;
 });
 
+// The user's own order from the form. Returns { ok, message } or { ok: false, errors }.
+resolver.define('addOrder', async ({ payload, context }) => {
+  const projectKey = projectKeyOf(context);
+  await requireProjectPermission(projectKey, 'CREATE_ISSUES');
+  const result = await createOrder(projectKey, payload);
+  if (result.ok) await saveSettings({ source: 'jira', projectKey });
+  return result;
+});
+
 resolver.define('saveSettings', async ({ payload, context }) => {
   const projectKey = projectKeyOf(context);
   const update = {};
@@ -126,7 +138,15 @@ export const handler = resolver.getDefinitions();
 // ---------- Rovo actions (also exposed to other agents) ----------
 
 /** Agents and MCP clients must be able to tell the invented orders from real ones. */
-const sampleLabel = (orders) => (orders.some((o) => o.sample) ? { dataLabel: 'Fictional sample data: invented orders, buyers and factory. Say so when you answer.' } : {});
+const sampleLabel = (orders) => {
+  const sample = orders.filter((o) => o.sample);
+  if (!sample.length) return {};
+  return {
+    dataLabel: sample.length === orders.length
+      ? 'Fictional sample data: invented orders, buyers and factory. Say so when you answer.'
+      : `These orders are fictional samples, the rest are real: ${sample.map((o) => o.key).join(', ')}. Say so when you answer.`,
+  };
+};
 
 /** Season overview: which orders are late, at risk, and whose days. */
 export async function listOrders() {
@@ -138,6 +158,7 @@ export async function listOrders() {
     asOf: analysis.asOf,
     totals: analysis.totals,
     estimatedAirFreightIfLateOrdersFly: sumFreight(freight),
+    ...(season.problems && season.problems.length ? { notRead: season.problems } : {}),
     orders: analysis.orders.map((r, i) => ({
       order: r.key,
       buyer: r.buyer,
@@ -202,7 +223,7 @@ export async function draftRequest(payload) {
   const settings = await loadSettings();
   const order = findOrder(season, payload && payload.orderKey);
   const r = analyzeOrder(order, season.asOf);
-  return draftRevisedDateRequest(r, { factoryName: settings.factoryName || season.factory, contactName: order.contact });
+  return draftRevisedDateRequest(r, { factoryName: signerFor(order, settings), contactName: order.contact });
 }
 
 /**

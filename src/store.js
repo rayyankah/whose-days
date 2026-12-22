@@ -9,6 +9,7 @@ import { readOrdersFromJira } from './jira/read.js';
 import { requireProjectPermission } from './jira/access.js';
 import { factoryToday } from './jira/time.js';
 import { DEFAULT_USD_PER_KG } from './engine/freight.js';
+import { splitUsable } from './engine/attribution.js';
 
 const SETTINGS_KEY = 'settings';
 const DEFAULTS = { factoryName: '', source: 'sample', projectKey: '', usdPerKg: DEFAULT_USD_PER_KG };
@@ -26,12 +27,17 @@ export async function loadSeason({ forUser = true } = {}) {
   const today = factoryToday();
   const settings = await loadSettings();
   if (settings.source === 'jira' && settings.projectKey) {
-    const [orders] = await Promise.all([
+    const [read] = await Promise.all([
       readOrdersFromJira(settings.projectKey),
       forUser ? requireProjectPermission(settings.projectKey, 'BROWSE_PROJECTS') : null,
     ]);
-    const factory = settings.factoryName || (orders.some((o) => o.sample) ? SAMPLE_FACTORY : settings.projectKey);
-    return { asOf: today, factory, orders };
+    const { usable: orders, problems } = splitUsable(read.orders, today);
+    const onlySample = orders.length > 0 && orders.every((o) => o.sample);
+    const factory = onlySample ? SAMPLE_FACTORY : settings.factoryName || settings.projectKey;
+    return { asOf: today, factory, orders, problems: [...read.problems, ...problems] };
   }
-  return buildSampleSeason(today);
+  return { ...buildSampleSeason(today), problems: [] };
 }
+
+/** Who signs the request for this order: sample orders always the fictional factory. */
+export const signerFor = (order, settings) => (order.sample ? SAMPLE_FACTORY : settings.factoryName || '');

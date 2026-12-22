@@ -26,7 +26,7 @@ test('dates round-trip in UTC', () => {
 });
 
 test('topoSort finds cycles and unknown dependencies', () => {
-  assert.throws(() => topoSort([{ key: 'X', dependsOn: ['Y'] }]), /unknown milestone Y/);
+  assert.throws(() => topoSort([{ key: 'X', dependsOn: ['Y'] }]), /waits for step Y, which is missing/);
   assert.throws(
     () => topoSort([{ key: 'X', dependsOn: ['Y'] }, { key: 'Y', dependsOn: ['X'] }]),
     /cycle/,

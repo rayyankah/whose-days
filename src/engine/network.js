@@ -11,7 +11,7 @@ export function topoSort(milestones) {
   const byKey = new Map(milestones.map((m) => [m.key, m]));
   for (const m of milestones) {
     for (const d of m.dependsOn || []) {
-      if (!byKey.has(d)) throw new Error(`Milestone ${m.key} depends on unknown milestone ${d}`);
+      if (!byKey.has(d)) throw new Error(`step ${m.key} waits for step ${d}, which is missing`);
     }
   }
   const state = new Map(); // key -> 'visiting' | 'done'

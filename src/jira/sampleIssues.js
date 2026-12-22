@@ -1,4 +1,4 @@
-// Sample season -> Jira bulk-create payloads. Pure (tested offline); src/jira/loader.js sends them.
+// Orders and steps -> Jira bulk-create payloads (sample season and the user's own orders). Pure (tested offline); src/jira/loader.js sends them.
 // Jira cannot backdate status history, so each step carries its dated record in the
 // `whose-days-step` property with recordedUntil = the load date; anything changed in Jira
 // after that comes from the status history.
@@ -13,7 +13,7 @@ export function orderIssuePayload(order, { projectId, issueTypeId }) {
     fields: {
       project: { id: projectId },
       issuetype: { id: issueTypeId },
-      summary: `${order.key} · ${order.style} (sample, fictional)`,
+      summary: `${order.key} · ${order.style}${order.sample ? ' (sample, fictional)' : ''}`,
       labels: [ORDER_LABEL],
       duedate: order.plannedExFactory,
     },
@@ -21,7 +21,8 @@ export function orderIssuePayload(order, { projectId, issueTypeId }) {
       key: 'whose-days-order',
       value: {
         po: order.key, buyer: order.buyer, contact: order.contact, style: order.style, quantity: order.quantity, kgPerPiece: order.kgPerPiece,
-        start: order.start, plannedExFactory: order.plannedExFactory, sample: true, story: order.story,
+        start: order.start, plannedExFactory: order.plannedExFactory,
+        ...(order.sample ? { sample: true, story: order.story } : {}),
       },
     }],
   };
@@ -32,7 +33,7 @@ export function stepIssuePayload(m, parentKey, { projectId, issueTypeId, recorde
   if (m.terminal) value.terminal = true;
   if (m.segments && m.segments.length) value.segments = m.segments;
   if (m.done) value.done = m.done;
-  value.recordedUntil = recordedUntil;
+  if (recordedUntil) value.recordedUntil = recordedUntil;
   return {
     fields: {
       project: { id: projectId },

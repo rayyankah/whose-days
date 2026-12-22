@@ -91,7 +91,7 @@ const ORDERS = [
   },
 ];
 
-function buildOrder(def, asOfDay) {
+function buildOrder(def, asOfDay, took = {}) {
   const rel = new Map(); // key -> { pieces, done }
   let anchor = null;
   for (const m of topoSort(TNA_TEMPLATE)) {
@@ -102,7 +102,8 @@ function buildOrder(def, asOfDay) {
       if (!r || r.done === undefined) throw new Error(`${def.key}: ${m.key} started before ${d} was done`);
     }
     const earliest = m.dependsOn.length ? Math.max(...m.dependsOn.map((d) => rel.get(d).done)) : 0;
-    const steps = script === P ? [{ p: m.owner, d: m.plan.factory || m.plan.buyer || 0 }] : script;
+    let steps = script === P ? [{ p: m.owner, d: m.plan.factory || m.plan.buyer || 0 }] : script;
+    if (took[m.key] !== undefined) steps = [{ ...steps[steps.length - 1], p: m.owner, d: took[m.key], note: undefined }];
     let cur = earliest;
     const pieces = [];
     let done;
@@ -147,8 +148,11 @@ function buildOrder(def, asOfDay) {
   };
 }
 
-/** Build the sample season as of a date (default today, UTC). */
-export function buildSampleSeason(asOf = new Date().toISOString().slice(0, 10)) {
+/**
+ * Build the sample season as of a date (default today, UTC).
+ * took: what-if days for the browser demo, e.g. { 'PO-4521': { 'LD-APP': 5 } }.
+ */
+export function buildSampleSeason(asOf = new Date().toISOString().slice(0, 10), took = {}) {
   const asOfDay = toDay(asOf);
-  return { asOf, factory: SAMPLE_FACTORY, orders: ORDERS.map((o) => buildOrder(o, asOfDay)) };
+  return { asOf, factory: SAMPLE_FACTORY, orders: ORDERS.map((o) => buildOrder(o, asOfDay, took[o.key])) };
 }
