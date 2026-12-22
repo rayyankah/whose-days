@@ -40,7 +40,9 @@ function drawOrders(results) {
     if (a.sharedDays) bar.append(block(a.sharedDays, 'var(--grey)'));
     if (a.factoryDays) bar.append(block(a.factoryDays, 'var(--blue)'));
     bar.style.width = `${Math.min(100, late * 5)}%`;
+    const ask = r.alerts.some((x) => x.severity === 'act-now' && x.type === 'buyer-overdue');
     const b = el('button', { type: 'button' }, el('b', {}, r.key), el('span', {}, late ? `${days(late)} late` : 'on time'), bar);
+    if (ask) b.append(el('span', { className: 'ask' }, 'Ask the buyer today'));
     b.dataset.key = r.key;
     b.setAttribute('aria-pressed', String(r.key === selected));
     b.onclick = () => { selected = r.key; draw(true); $('orders').querySelector(`[data-key="${r.key}"]`).focus(); };

@@ -61,6 +61,8 @@ The rules for whose clock is running:
 - Rework after a rejection is the factory's time. Rework because the buyer changed the standard is the buyer's.
 - If the factory wins back time, only the days still late are split.
 
+A stress test plays out 3,000 random orders, with idle gaps, rework and late or early steps, and stops each on a random day. In every one the parts add up to the days late, a side that kept its agreed times is never charged, and an agreed new date never counts a day twice.
+
 The result is a record for agreeing a new date early, not a legal finding.
 
 ## Sample season
@@ -92,7 +94,7 @@ src/notify.js    daily act-now comments (new alerts only)
 src/store.js     where the season comes from, and settings (Forge storage)
 src/frontend/    Jira project page, order form and work item panel (UI Kit)
 demo/            the browser demo, on the same engine
-test/            81 tests (node:test)
+test/            81 tests and a 3,000-order stress test (node:test)
 ```
 
 Run the tests with Node 22.12 or later. Nothing to install:

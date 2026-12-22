@@ -69,8 +69,11 @@ export function partyTime(m, earliestDay, asOfDay) {
       pieces.push({ party: owner, from: earliestDay, to: asOfDay, open: true, idle: true });
       elapsed[owner] += idle;
     }
-    remaining.factory = plan.factory;
-    remaining.buyer = plan.buyer;
+    // The work itself still takes the time agreed at the start. After an agreed new date the
+    // allowance (plan) also holds idle days already settled, and those are not worked again.
+    const work = planOf({ plan: m.agreedPlan || m.plan });
+    remaining.factory = work.factory;
+    remaining.buyer = work.buyer;
     return result(plan, elapsed, remaining, null, pieces);
   }
 

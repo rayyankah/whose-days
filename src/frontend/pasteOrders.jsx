@@ -10,6 +10,7 @@ export function PasteOrders({ today, onAdded, onCancel }) {
   const [checked, setChecked] = useState(null);
   const [progress, setProgress] = useState(null);
   const [failed, setFailed] = useState([]);
+  const [added, setAdded] = useState(0);
 
   const good = checked ? checked.rows.filter((r) => !r.errors.length) : [];
 
@@ -27,6 +28,7 @@ export function PasteOrders({ today, onAdded, onCancel }) {
       }
     }
     setProgress(null);
+    setAdded(count);
     if (!problems.length) onAdded(count === 1 ? `${good[0].key} added with its 13 steps.` : `${count} orders added, each with its 13 steps.`);
     else setFailed([...(count ? [`${count} added.`] : []), ...problems]);
   };
@@ -44,7 +46,7 @@ export function PasteOrders({ today, onAdded, onCancel }) {
   return (
     <Stack space="space.200">
       <Inline space="space.100" alignBlock="center">
-        <Button appearance="subtle" onClick={onCancel} isDisabled={Boolean(progress)}>All orders</Button>
+        <Button appearance="subtle" onClick={() => (added ? onAdded(`${added} order${added === 1 ? '' : 's'} added.`) : onCancel())} isDisabled={Boolean(progress)}>All orders</Button>
         <Heading size="medium">Paste orders from Excel</Heading>
       </Inline>
       <Text>{`Copy the rows from your sheet and paste them here. Columns: ${PASTE_COLUMNS.join(', ')}. The last two can be left out. Each order starts with the usual 13 steps.`}</Text>
