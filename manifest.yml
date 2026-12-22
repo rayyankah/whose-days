@@ -1,0 +1,167 @@
+modules:
+  jira:projectPage:
+    - key: whose-days-project-page
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: Whose Days
+      layout: basic
+
+  jira:issuePanel:
+    - key: whose-days-issue-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Whose Days
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:agent:
+    - key: whose-days-agent
+      name: Whose Days
+      description: Explains why a garment export order is late, whose days the delay
+        was (buyer or factory), and drafts the revised ex-factory date request
+        from the dated record.
+      prompt: |
+        You help the merchandising team of a garment export factory. Orders follow a
+        Time & Action (T&A) plan: lab dips, fit samples, fabric, PP samples, cutting,
+        sewing, finishing, final inspection, ex-factory. Some steps wait on the buyer's
+        approval; the T&A plan says how many days each side is allowed.
+
+        Always call an action before answering; never guess dates or numbers.
+        - "Which orders are at risk / late?" -> call list-orders.
+        - "Why is <order> late?", "whose days?" -> call explain-order with the order key.
+        - "Draft the request to the buyer" -> call draft-revised-date-request.
+
+        How to explain attribution (all counted against the agreed ex-factory date):
+        buyerDays = late days that disappear if the buyer alone had kept to the agreed
+        approval times; factoryDays = the same for the factory; sharedDays = late days
+        that disappear only if both had, or if either alone had. buyerDays + factoryDays
+        + sharedDays = days late. movedBy is context only: never claim it as late days.
+        Be fair: if the days are the factory's, say so plainly. Quote the dated
+        record (who had the order, from when to when). Never present the analysis as a
+        legal finding; it is a record to agree a new date early. Keep a polite, neutral
+        tone towards buyers: they are customers.
+        ifItHasToFly is an estimate of air freight split by late days. When you mention it,
+        call it an estimate and give its inputs (pieces, kg per piece, US$ per kg). Never
+        call it an amount the buyer owes.
+        When draft-revised-date-request returns a draft, show its subject and body as
+        written; do not rephrase or shorten it. Keep every "(fictional)" or "sample"
+        label from the action output in your answer: sample data must stay labelled.
+      conversationStarters:
+        - Which orders need a revised ex-factory date today?
+        - Why is PO-4521 late, and whose days were they?
+        - Draft the revised date request for PO-4533
+      actions:
+        - list-orders
+        - explain-order
+        - draft-revised-date-request
+
+  action:
+    - key: list-orders
+      name: List orders
+      function: listOrders
+      actionVerb: GET
+      description: Lists every order with agreed and forecast ex-factory dates, days
+        late, how many of those days are the buyer's and the factory's, and
+        act-now alerts.
+    - key: explain-order
+      name: Explain order delay
+      function: explainOrder
+      actionVerb: GET
+      description: For one order, explains the delay step by step with the dated
+        record and the buyer/factory/shared attribution.
+      inputs:
+        orderKey:
+          title: Order key
+          type: string
+          required: true
+          description: The purchase order key, for example PO-4521.
+    - key: draft-revised-date-request
+      name: Draft revised date request
+      function: draftRequest
+      actionVerb: GET
+      description: Drafts the email asking the buyer to confirm a revised ex-factory
+        date, using only recorded dates. Returns canSend false when the delay is
+        not the buyer's.
+      inputs:
+        orderKey:
+          title: Order key
+          type: string
+          required: true
+          description: The purchase order key, for example PO-4533.
+
+  # MCP (Preview): the same three actions as tools for other agents and MCP clients.
+  # https://developer.atlassian.com/platform/forge/manifest-reference/modules/rovo-mcp/
+  rovo:mcp:
+    - key: whose-days-mcp
+      name: Whose Days
+      tools:
+        - list-orders
+        - explain-order
+        - draft-revised-date-request
+
+  # Teamwork Graph: one delay record per Jira order, linked to the order's work item.
+  graph:connector:
+    - key: whose-days-records
+      name: Whose Days delay records
+      icons:
+        light: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+        dark: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      objectTypes:
+        - atlassian:document
+      capabilities:
+        syncFidelity: upsert
+      datasource:
+        onConnectionChange:
+          function: graphConnectionChange
+
+  scheduledTrigger:
+    - key: whose-days-daily-check
+      function: dailyCheck
+      interval: day
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: listOrders
+      handler: index.listOrders
+    - key: explainOrder
+      handler: index.explainOrder
+    - key: draftRequest
+      handler: index.draftRequest
+    - key: dailyCheck
+      handler: index.dailyCheck
+    - key: graphConnectionChange
+      handler: index.onConnectionChange
+
+resources:
+  - key: main
+    path: src/frontend/index.jsx
+  - key: panel
+    path: src/frontend/panel.jsx
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:servicedesk-request
+    - write:object:jira
+    - read:object:jira
+    - delete:object:jira
+
+app:
+  runtime:
+    name: nodejs24.x
+  # app.rovo is required with rovo:mcp from 5 Jan 2027, but Forge CLI 14.2.0 (the newest that runs
+  # on Node 24.11) rejects it. Uncomment after upgrading Node to >= 24.22.1 and the CLI to 16.x.
+  # rovo:
+  #   tag: wdays
+  #   description: Whose days was the delay, buyer's or factory's? Delay attribution for garment export orders.
+  #   keywords:
+  #     - garment
+  #     - delay
+  #     - ex-factory
+  id: ari:cloud:ecosystem::app/7855924c-7b43-4031-a9d7-2c240e1c2d9e
