@@ -20,7 +20,7 @@ Choose your site and approve. The app installs into Jira.
 
 1. **PO-4533: ask the buyer today.** Click **Open the order and draft the request**. The buyer has had the PP sample 9 days against 5 agreed, and the ship date is moving. Orange is the buyer's time, blue the factory's, darker is beyond the agreed time. The table below shows the ship date if the buyer answers today, in 3 days or in 7.
 2. Click **Draft revised date request**. The email is built only from recorded dates, and you can edit it. Nothing is sent.
-3. Go back to **All orders** and open **PO-4521**: 9 days late, 7 the buyer's and 2 the factory's, and what flying it would cost, split the same way.
+3. Go back to **All orders** and open **PO-4521**. It is 9 days late: the buyer caused 7 of those days and the factory 2. You also see what flying it would cost, split the same way.
 4. Open **PO-4547** and click **Draft revised date request**. The days are the factory's own, so the app drafts nothing to the buyer.
 5. Back on **All orders**, scroll to **Buyers this season**: who approves on time, who doesn't, and what it could cost.
 

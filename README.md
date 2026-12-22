@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/rayyankah/whose-days/actions/workflows/test.yml/badge.svg)](https://github.com/rayyankah/whose-days/actions/workflows/test.yml)
 
-**When a garment order runs late, whose days were they?** Whose Days is a Forge app for Jira and Rovo that splits every late day between the buyer and the factory, warns the merchandiser the day a slow approval starts to move the ship date, and drafts the request for a new date from the dated record.
+**When a garment order runs late, who really caused it?** Whose Days is a Forge app for Jira and Rovo that shows how many of the late days came from the buyer and how many came from the factory. It warns the factory as soon as a slow approval starts to push the ship date back, and it writes the email asking for a new date.
 
 **[Try it in your browser](https://rayyankah.github.io/whose-days/demo/)** (no install) · **[Install it in Jira](#install-it-in-jira)** · **[Judges' guide](docs/JUDGES.md)**
 
@@ -71,7 +71,7 @@ Six fictional orders from a fictional factory, dated from today so the demo neve
 
 | Order | Story |
 |---|---|
-| PO-4521 | Lab dips waited 12 days for approval against 5 agreed. 9 days late: 7 the buyer's, 2 the factory's. |
+| PO-4521 | Lab dips waited 12 days for approval against 5 agreed. 9 days late. The buyer caused 7 of those days, the factory 2. |
 | PO-4533 | PP sample approval is overdue now and on the critical path. The ship date has moved 4 days. |
 | PO-4540 | On track. |
 | PO-4547 | Bulk fabric came 6 days late. The factory's own days, so no request is drafted. |
